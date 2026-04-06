@@ -126,6 +126,10 @@ Explicit decoder selection for the right video:
 
     video-compare --right-decoder h264_cuvid video1.mp4 video2.mp4
 
+Compare an AV1 video against itself with and without film grain synthesis applied (requires `libdav1d`; `export_side_data=film_grain` disables grain synthesis during decoding):
+
+    video-compare --right-decoder libdav1d:export_side_data=film_grain input_av1.mkv __
+
 Set the same hardware acceleration type for both videos:
 
     video-compare --hwaccel cuda video1.mp4 video2.mp4
@@ -226,13 +230,17 @@ see all supported options.
 - `F1`: Toggle Histogram window
 - `F2`: Toggle Vectorscope window
 - `F3`: Toggle Waveform window
+- `Alt+Enter`: Toggle fullscreen (desktop fullscreen)
 - `Backspace`: Clear crop(s)
 - `Shift+L`: Crop left video interactively
 - `Shift+R`: Crop right video interactively
 - `Shift+B`: Crop both videos to the same area
 - `Shift+D`: Decode and advance one frame
 - `Shift+A`: Seek to the previous frame (best with intra-frame formats)
+- `Shift+M`: Cycle display mode
+- `Shift+S`: Cycle aspect view mode
 - `Shift+F`: Select a region and save cutouts as PNGs
+- `Shift+X`: Print display state to console
 - `Shift+W`: Restore saved window size
 - `Ctrl+W`: Restore startup window size
 - `Ctrl+Shift+W`: Save current window size
@@ -312,12 +320,12 @@ https://user-images.githubusercontent.com/8549626/166630445-c8c511b7-005f-48aa-8
 
 For quick access, select two files, right-click either one, then press:
 
-* **N** to focus *Send to*
-* **V** to select *video-compare*
+- **N** to focus _Send to_
+- **V** to select _video-compare_
 
 #### Setup
 
-To make *video-compare* appear in the **Send to** menu:
+To make _video-compare_ appear in the **Send to** menu:
 
 1. Open the Run dialog (**Windows + R**)
 2. Type `shell:sendto` and press Enter

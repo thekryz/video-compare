@@ -9,6 +9,7 @@
 #include <vector>
 #include "argagg.h"
 #include "controls.h"
+#include "runtime_notes.h"
 #include "side_aware_logger.h"
 #include "string_utils.h"
 #include "version.h"
@@ -380,6 +381,22 @@ Display::AspectLockMode parse_aspect_lock_mode(const std::string& mode) {
   }
 }
 
+Display::AspectViewMode parse_aspect_view_mode(const std::string& mode) {
+  if (mode.empty() || mode == "original") {
+    return Display::AspectViewMode::Original;
+  } else if (mode == "stretch") {
+    return Display::AspectViewMode::Stretch;
+  } else if (mode == "16:9" || mode == "16x9") {
+    return Display::AspectViewMode::Preset16x9;
+  } else if (mode == "4:3" || mode == "4x3") {
+    return Display::AspectViewMode::Preset4x3;
+  } else if (mode == "1:1" || mode == "1x1") {
+    return Display::AspectViewMode::Preset1x1;
+  } else {
+    throw std::logic_error{"Cannot parse aspect view mode (valid options: original, stretch, 16:9, 4:3, 1:1)"};
+  }
+}
+
 ToneMapping parse_tone_mapping_mode(const std::string& mode) {
   if (mode.empty() || mode == "auto") {
     return ToneMapping::Auto;
@@ -533,6 +550,7 @@ int main(int argc, char** argv) {
          {"show-controls", {"-c", "--show-controls"}, "print controls and exit", 0},
          {"verbose", {"-v", "--verbose"}, "enable verbose output, including information such as library versions and rendering details", 0},
          {"options-file", {"-o", "--options-file"}, "read additional command-line options from a file (contents are inserted before other arguments)", 1},
+         {"fullscreen", {"-u", "--fullscreen"}, "start in fullscreen mode (desktop fullscreen without changing display mode/refresh rate)", 0},
          {"high-dpi", {"-d", "--high-dpi"}, "allow high DPI mode for e.g. displaying UHD content on Retina displays", 0},
          {"10-bpc", {"-b", "--10-bpc"}, "use 10 bits per color component instead of 8", 0},
          {"fast-alignment", {"-F", "--fast-alignment"}, "toggle fast bilinear scaling for aligning input source resolutions, replacing high-quality bicubic and chroma-accurate interpolation", 0},
@@ -543,6 +561,7 @@ int main(int argc, char** argv) {
          {"window-size", {"-w", "--window-size"}, "override window size, specified as [width]x[height] (e.g. 800x600, 1280x or x480)", 1},
          {"window-fit-display", {"-W", "--window-fit-display"}, "calculate the window size to fit within the usable display bounds while maintaining the video aspect ratio", 0},
          {"aspect-lock", {"-k", "--aspect-lock"}, "aspect lock mode during resizing: 'off' (default), 'window' for initial window ratio, 'content' for current video/content ratio", 1},
+         {"aspect-view-mode", {"-x", "--aspect-view-mode"}, "initial aspect view mode: 'original' (default), 'stretch', '16:9', '4:3', or '1:1'", 1},
          {"auto-loop-mode", {"-a", "--auto-loop-mode"}, "auto-loop playback when buffer fills, 'off' for continuous streaming (default), 'on' for forward-only mode, 'pp' for ping-pong mode", 1},
          {"frame-buffer-size", {"-f", "--frame-buffer-size"}, "frame buffer size (e.g. 10, 70 or 150), default is 50", 1},
          {"time-shift", {"-t", "--time-shift"}, "shift the time stamps of the right video by a user-specified time offset, optionally with a multiplier (e.g. 0.150, -0.1, x1.04+0.1, x25.025/24-1:30.5)", 1},
@@ -646,11 +665,15 @@ int main(int argc, char** argv) {
       if (args["aspect-lock"]) {
         config.aspect_lock_mode = parse_aspect_lock_mode(static_cast<const std::string&>(args["aspect-lock"]));
       }
+      if (args["aspect-view-mode"]) {
+        config.aspect_view_mode = parse_aspect_view_mode(static_cast<const std::string&>(args["aspect-view-mode"]));
+      }
       config.use_10_bpc = args["10-bpc"];
       config.fast_input_alignment = args["fast-alignment"];
       config.bilinear_texture_filtering = args["bilinear-texture"];
       config.disable_auto_filters = args["disable-auto-filters"];
       config.start_in_subtraction_mode = args["subtraction-mode"];
+      config.start_in_fullscreen = args["fullscreen"];
 
       if (args["display-number"]) {
         const std::string display_number_arg = args["display-number"];
@@ -936,6 +959,8 @@ int main(int argc, char** argv) {
       if (args["libvmaf-options"]) {
         VMAFCalculator::instance().set_libvmaf_options(args["libvmaf-options"]);
       }
+
+      maybe_log_runtime_note();
 
       VideoCompare compare{config};
       compare();
