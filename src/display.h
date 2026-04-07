@@ -15,7 +15,10 @@
 #include "scope_window.h"
 #include "string_utils.h"
 #ifdef ENABLE_GUI
+#include "gui_controls.h"
 #include "gui_manager.h"
+#include "gui_metrics.h"
+#include "gui_settings.h"
 #endif
 extern "C" {
 #include <libavutil/frame.h>
@@ -254,6 +257,9 @@ class Display {
 
 #ifdef ENABLE_GUI
   GuiManager gui_manager_;
+  GuiControls gui_controls_;
+  GuiSettings gui_settings_;
+  GuiMetrics gui_metrics_;
 #endif
 
   SDL_Event event_;
@@ -461,4 +467,35 @@ class Display {
   // GUI integration
   GuiManager& gui() { return gui_manager_; }
 #endif
+
+  // --- Getters for GUI overlay ---
+  float get_playback_speed_level() const;
+  bool get_subtraction_mode() const;
+  DiffMode get_diff_mode() const;
+  bool get_diff_luma_only() const;
+  bool get_show_hud() const;
+  Mode get_mode() const;
+  float get_global_zoom_factor() const;
+  double get_duration() const;
+  bool get_bilinear_texture_filtering() const;
+  bool get_use_10_bpc() const;
+  int get_drawable_width() const;
+  int get_drawable_height() const;
+  int get_window_width() const;
+  int get_window_height() const;
+
+  // --- Setters for GUI overlay ---
+  // Note: per-frame commands (seek, frame navigation, shift) are additive
+  // so keyboard and GUI can issue commands in the same frame.
+  void set_play(bool play);
+  void set_seek_relative(float relative);
+  void set_seek_from_start(bool from_start);
+  void set_frame_navigation_delta(int delta);
+  void set_shift_right_frames(int delta);
+  void set_subtraction_mode(bool mode);
+  void set_diff_mode(DiffMode mode);
+  void set_diff_luma_only(bool luma_only);
+  void gui_update_playback_speed(float level);
+  void set_bilinear_texture_filtering(bool bilinear);
+  void set_show_hud(bool show);
 };

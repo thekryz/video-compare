@@ -21,6 +21,9 @@
 #include "version.h"
 #include "video_compare_icon.h"
 #include "vmaf_calculator.h"
+#ifdef ENABLE_GUI
+#include "imgui.h"
+#endif
 extern "C" {
 #include <libavfilter/avfilter.h>
 #include <libavutil/imgutils.h>
@@ -2562,6 +2565,18 @@ bool Display::possibly_refresh(const AVFrame* left_frame, const AVFrame* right_f
   }
 
 #ifdef ENABLE_GUI
+  {
+    const float left_pts = ffmpeg::pts_in_secs(left_frame);
+    const float right_pts = ffmpeg::pts_in_secs(right_frame);
+    const float dt = ImGui::GetIO().DeltaTime;
+
+    gui_controls_.draw(*this, left_pts, right_pts, static_cast<float>(duration_), dt);
+    if (gui_controls_.is_settings_open()) {
+      gui_settings_.draw(*this);
+    }
+    gui_metrics_.set_visible(gui_controls_.is_metrics_open());
+    gui_metrics_.draw(*this, left_frame, right_frame);
+  }
   gui_manager_.end_frame();
 #endif
 
@@ -2860,6 +2875,10 @@ void Display::handle_event(const SDL_Event& event) {
       break;
     case SDL_MOUSEMOTION:
       SDL_GetMouseState(&mouse_x_, &mouse_y_);
+
+#ifdef ENABLE_GUI
+      gui_controls_.on_mouse_activity();
+#endif
 
       refresh_selection_end_from_mouse();
 
@@ -3290,6 +3309,12 @@ void Display::handle_event(const SDL_Event& event) {
           diff_luma_only_ = !diff_luma_only_;
           std::cout << "Subtraction luminance-only set to '" << (diff_luma_only_ ? "ON" : "OFF") << "'" << std::endl;
           break;
+#ifdef ENABLE_GUI
+        case SDLK_F12:
+          gui_controls_.toggle_settings();
+          gui_controls_.on_mouse_activity();
+          break;
+#endif
         default:
           break;
       }
@@ -3414,4 +3439,112 @@ size_t Display::get_active_right_index() const {
 
 void Display::set_active_right_index(const size_t index) {
   active_right_index_ = std::min(index, num_right_videos_ > 0 ? num_right_videos_ - 1 : 0UL);
+}
+
+// --- Getters for GUI overlay ---
+
+float Display::get_playback_speed_level() const {
+  return playback_speed_level_;
+}
+
+bool Display::get_subtraction_mode() const {
+  return subtraction_mode_;
+}
+
+Display::DiffMode Display::get_diff_mode() const {
+  return diff_mode_;
+}
+
+bool Display::get_diff_luma_only() const {
+  return diff_luma_only_;
+}
+
+bool Display::get_show_hud() const {
+  return show_hud_;
+}
+
+Display::Mode Display::get_mode() const {
+  return mode_;
+}
+
+float Display::get_global_zoom_factor() const {
+  return global_zoom_factor_;
+}
+
+double Display::get_duration() const {
+  return duration_;
+}
+
+bool Display::get_bilinear_texture_filtering() const {
+  return bilinear_texture_filtering_;
+}
+
+bool Display::get_use_10_bpc() const {
+  return use_10_bpc_;
+}
+
+int Display::get_drawable_width() const {
+  return drawable_width_;
+}
+
+int Display::get_drawable_height() const {
+  return drawable_height_;
+}
+
+int Display::get_window_width() const {
+  return window_width_;
+}
+
+int Display::get_window_height() const {
+  return window_height_;
+}
+
+// --- Setters for GUI overlay ---
+
+void Display::set_play(bool play) {
+  play_ = play;
+  if (play) {
+    tick_playback_ = true;
+  }
+}
+
+void Display::set_seek_relative(float relative) {
+  seek_relative_ += relative;
+}
+
+void Display::set_seek_from_start(bool from_start) {
+  seek_from_start_ = from_start;
+}
+
+void Display::set_frame_navigation_delta(int delta) {
+  frame_navigation_delta_ += delta;
+}
+
+void Display::set_shift_right_frames(int delta) {
+  shift_right_frames_ += delta;
+}
+
+void Display::set_subtraction_mode(bool mode) {
+  subtraction_mode_ = mode;
+}
+
+void Display::set_diff_mode(DiffMode mode) {
+  diff_mode_ = mode;
+}
+
+void Display::set_diff_luma_only(bool luma_only) {
+  diff_luma_only_ = luma_only;
+}
+
+void Display::gui_update_playback_speed(float level) {
+  playback_speed_level_ = level;
+  playback_speed_factor_ = pow(PLAYBACK_SPEED_STEP_SIZE, level);
+}
+
+void Display::set_bilinear_texture_filtering(bool bilinear) {
+  bilinear_texture_filtering_ = bilinear;
+}
+
+void Display::set_show_hud(bool show) {
+  show_hud_ = show;
 }
